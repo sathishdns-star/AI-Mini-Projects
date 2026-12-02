@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Satz Tiffin Co. Logo">
+  <rect width="64" height="64" rx="16" fill="#FFF8EE"/>
+  <!-- Rising Saffron Sun -->
+  <path d="M18 35C18 27.268 24.268 21 32 21C39.732 21 46 27.268 46 35H18Z" fill="#F28C28"/>
+  <!-- Sun Rays -->
+  <path d="M32 10V15.5" stroke="#F28C28" stroke-width="3" stroke-linecap="round"/>
+  <path d="M16.5 16.5L20.4 20.4" stroke="#F28C28" stroke-width="3" stroke-linecap="round"/>
+  <path d="M47.5 16.5L43.6 20.4" stroke="#F28C28" stroke-width="3" stroke-linecap="round"/>
+  <path d="M10.5 29.5L15.2 30.8" stroke="#F28C28" stroke-width="2.75" stroke-linecap="round"/>
+  <path d="M53.5 29.5L48.8 30.8" stroke="#F28C28" stroke-width="2.75" stroke-linecap="round"/>
+  <!-- Gentle Steam Wisps in Cream over Sun -->
+  <path d="M27.5 31C27.5 29 29 28.5 29 26.5" stroke="#FFF8EE" stroke-width="2" stroke-linecap="round"/>
+  <path d="M36.5 31C36.5 29 35 28.5 35 26.5" stroke="#FFF8EE" stroke-width="2" stroke-linecap="round"/>
+  <!-- Deep Leaf Green Tiffin Bowl -->
+  <path d="M12 37.5H52C52 46.6 43.8 53 32 53C20.2 53 12 46.6 12 37.5Z" fill="#1F5E3B"/>
+  <!-- Bowl Rim Highlight -->
+  <rect x="10" y="34.5" width="44" height="4.5" rx="2.25" fill="#1F5E3B"/>
+  <!-- Bowl Base -->
+  <rect x="23" y="51.5" width="18" height="3.5" rx="1.75" fill="#17472C"/>
+</svg>

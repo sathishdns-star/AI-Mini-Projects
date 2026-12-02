@@ -1,0 +1,6 @@
+{
+  "name": "Sunrise Tiffin Co. — Business Dashboard",
+  "description": "Home-cooked, on time. Central business dashboard for managing daily lunch tiffins, catering orders, customer payments, and kitchen inventory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
