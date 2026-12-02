@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   Phone,
@@ -9,8 +10,12 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  Smartphone,
+  Landmark,
+  Banknote,
+  Wallet,
 } from 'lucide-react';
-import { Customer, PaymentStatus } from '../types';
+import { Customer, PaymentRecord, PaymentStatus } from '../types';
 import { formatINR, formatShortDate } from '../utils/format';
 
 type CustomerFilter = 'all' | 'Overdue' | 'Due' | 'Paid';
@@ -18,6 +23,19 @@ type CustomerFilter = 'all' | 'Overdue' | 'Due' | 'Paid';
 interface CustomersScreenProps {
   customers: Customer[];
   onMarkAsPaid: (customerId: string) => void;
+}
+
+const AVATAR_TONES = [
+  'from-[#1F5E3B] to-[#2E8254] text-white',
+  'from-[#F28C28] to-[#D97718] text-white',
+  'from-[#8C4A27] to-[#B0633A] text-white',
+  'from-[#2D5A52] to-[#3E7B70] text-white',
+];
+
+function getInitials(name: string): string {
+  const parts = name.replace(/\(.*?\)/g, '').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
 }
 
 function getPaymentBadge(status: PaymentStatus) {
@@ -29,6 +47,12 @@ function getPaymentBadge(status: PaymentStatus) {
     case 'Overdue':
       return { icon: AlertCircle, colorClass: 'text-[#C0392B]' };
   }
+}
+
+function getMethodIcon(method: PaymentRecord['method']) {
+  if (method === 'UPI') return Smartphone;
+  if (method === 'Bank Transfer') return Landmark;
+  return Banknote;
 }
 
 export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProps) {
@@ -43,6 +67,18 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
   const overdueTotal = overdueCustomers.reduce((s, c) => s + c.amountDue, 0);
   const dueTotal = dueCustomers.reduce((s, c) => s + c.amountDue, 0);
   const totalPending = overdueTotal + dueTotal;
+  const collectedLatestCycle = customers.reduce(
+    (s, c) => s + (c.paymentHistory[0]?.amount ?? 0),
+    0
+  );
+  const collectionPct =
+    collectedLatestCycle + totalPending > 0
+      ? Math.round((collectedLatestCycle / (collectedLatestCycle + totalPending)) * 100)
+      : 100;
+
+  const ringRadius = 32;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - collectionPct / 100);
 
   const filteredCustomers = customers.filter((customer) => {
     if (filter !== 'all' && customer.paymentStatus !== filter) return false;
@@ -69,26 +105,72 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#2B2B2B]">Customers &amp; Payments</h1>
-          <p className="text-sm text-[#665E55] mt-1">
-            Track tiffin plans, spot overdue accounts, and settle payments with one tap.
-          </p>
-        </div>
+      {/* Signature Deep Leaf & Warm Gold Ledger Header */}
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#16422A] via-[#1F5E3B] to-[#266E46] text-white p-5 sm:p-7 shadow-[0_12px_34px_rgba(31,94,59,0.2)]">
+        <div
+          className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#F28C28]/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 left-12 w-56 h-56 rounded-full bg-white/8 blur-2xl"
+          aria-hidden="true"
+        />
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <span className="text-[#665E55]">Total pending: </span>
-            <span className="font-bold text-[#2B2B2B] tabular-nums">{formatINR(totalPending)}</span>
-          </div>
-          {overdueTotal > 0 && (
-            <div>
-              <span className="text-[#665E55]">Overdue: </span>
-              <span className="font-bold text-[#C0392B] tabular-nums">{formatINR(overdueTotal)}</span>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F9B462]">
+              <Wallet className="w-4 h-4" />
+              <span>Customer Ledger &amp; Subscriptions</span>
             </div>
-          )}
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1">
+              Customers &amp; Payments
+            </h1>
+            <p className="text-xs sm:text-sm text-white/85 mt-1.5 max-w-lg">
+              Mark pending accounts as paid in one tap—totals and your dashboard revenue chart update immediately.
+            </p>
+          </div>
+
+          <div className="glass-dark rounded-2xl p-4 sm:p-5 flex items-center gap-5 shrink-0">
+            <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
+              <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="rgba(255,248,238,0.18)"
+                  strokeWidth="6"
+                />
+                <motion.circle
+                  cx="40"
+                  cy="40"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#F28C28"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  animate={{ strokeDashoffset: ringOffset }}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </svg>
+              <span className="absolute text-sm font-bold text-white tabular-nums">
+                {collectionPct}%
+              </span>
+            </div>
+
+            <div className="space-y-1.5 text-sm tabular-nums">
+              <div>
+                <div className="text-xs text-white/75">Pending Balance</div>
+                <div className="text-xl font-bold text-white">{formatINR(totalPending)}</div>
+              </div>
+              <div className="text-xs text-[#FCE6CC]">
+                {overdueCustomers.length > 0
+                  ? `${overdueCustomers.length} overdue (${formatINR(overdueTotal)})`
+                  : 'Zero overdue accounts'}
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -108,9 +190,9 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(opt.id)}
-                className={`min-h-[44px] px-4 rounded-xl text-sm font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer ${
+                className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold transition-all whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer ${
                   active
-                    ? 'bg-[#1F5E3B] text-white'
+                    ? 'bg-gradient-to-r from-[#1F5E3B] to-[#28784C] text-white shadow-xs'
                     : 'bg-[#FFF8EE] text-[#665E55] hover:text-[#2B2B2B] hover:bg-[#F6ECDC]'
                 }`}
               >
@@ -138,7 +220,7 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by customer name, phone, area, or plan..."
             aria-label="Search customers"
-            className="w-full min-h-[46px] pl-10 pr-10 rounded-xl border border-[#EAE0D2] bg-[#FFF8EE]/50 text-sm text-[#2B2B2B] placeholder:text-[#665E55]/75 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F28C28]"
+            className="w-full min-h-[46px] pl-10 pr-10 rounded-xl border border-[#EAE0D2] bg-[#FFF8EE]/60 text-sm text-[#2B2B2B] placeholder:text-[#665E55]/75 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F28C28]"
           />
           {searchQuery && (
             <button
@@ -156,7 +238,7 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
       {/* Customer Cards Grid */}
       {filteredCustomers.length === 0 ? (
         <div className="card-surface p-10 text-center">
-          <p className="text-base font-semibold text-[#2B2B2B]">No matching customers</p>
+          <p className="text-base font-bold text-[#2B2B2B]">No matching customers</p>
           <p className="text-sm text-[#665E55] mt-1">
             Try switching the payment filter or clearing your search text.
           </p>
@@ -166,52 +248,68 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
               setFilter('all');
               setSearchQuery('');
             }}
-            className="mt-4 min-h-[44px] px-5 rounded-xl border border-[#EAE0D2] bg-white hover:bg-[#FFF8EE] text-sm font-medium text-[#2B2B2B] cursor-pointer"
+            className="mt-4 min-h-[44px] px-5 rounded-xl border border-[#EAE0D2] bg-white hover:bg-[#FFF8EE] text-sm font-semibold text-[#2B2B2B] cursor-pointer"
           >
             Show All Customers
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {filteredCustomers.map((customer) => {
+          {filteredCustomers.map((customer, index) => {
             const badge = getPaymentBadge(customer.paymentStatus);
             const StatusIcon = badge.icon;
             const isExpanded = Boolean(expandedIds[customer.id]);
+            const avatarTone = AVATAR_TONES[index % AVATAR_TONES.length];
 
             return (
-              <article key={customer.id} className="card-surface p-5 flex flex-col justify-between">
+              <article
+                key={customer.id}
+                className={`card-interactive p-5 flex flex-col justify-between ${
+                  customer.paymentStatus === 'Overdue' ? 'bg-gradient-to-b from-[#FFFDFD] to-[#FCECEB]/30' : ''
+                }`}
+              >
                 <div>
-                  {/* Top Row: Name + Payment Status */}
+                  {/* Top Row: Avatar + Name + Payment Status */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="text-base font-semibold text-[#2B2B2B] leading-snug">
-                        {customer.name}
-                      </h2>
-                      <p className="text-xs font-medium text-[#1F5E3B] mt-0.5">
-                        {customer.planType}
-                      </p>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${avatarTone} font-heading font-bold text-sm flex items-center justify-center shrink-0 shadow-xs`}
+                        aria-hidden="true"
+                      >
+                        {getInitials(customer.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-base font-bold text-[#2B2B2B] leading-snug truncate">
+                          {customer.name}
+                        </h2>
+                        <p className="text-xs font-semibold text-[#1F5E3B] mt-0.5">
+                          {customer.planType}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className={`inline-flex items-center gap-1 text-sm font-semibold ${badge.colorClass}`}>
+                      <div
+                        className={`inline-flex items-center gap-1 text-xs sm:text-sm font-semibold ${badge.colorClass}`}
+                      >
                         <StatusIcon className="w-4 h-4" />
                         <span>{customer.paymentStatus}</span>
                       </div>
-                      <div className="text-base font-bold text-[#2B2B2B] tabular-nums mt-0.5">
+                      <div className="text-lg font-bold text-[#2B2B2B] tabular-nums mt-0.5">
                         {customer.amountDue > 0 ? formatINR(customer.amountDue) : 'Settled'}
                       </div>
                     </div>
                   </div>
 
                   {/* Contact Details */}
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#665E55]">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-[#665E55]">
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                       <Phone className="w-3.5 h-3.5 text-[#F28C28]" />
                       {customer.phone}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#F28C28]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#1F5E3B]" />
                       {customer.area}
                     </span>
                   </div>
@@ -223,7 +321,7 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
                     type="button"
                     onClick={() => toggleHistory(customer.id)}
                     aria-expanded={isExpanded}
-                    className="min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-medium text-[#665E55] hover:text-[#2B2B2B] hover:bg-[#FFF8EE] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-semibold text-[#665E55] hover:text-[#2B2B2B] hover:bg-[#FFF8EE] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>Payment history ({customer.paymentHistory.length})</span>
                     {isExpanded ? (
@@ -237,44 +335,60 @@ export function CustomersScreen({ customers, onMarkAsPaid }: CustomersScreenProp
                     <button
                       type="button"
                       onClick={() => onMarkAsPaid(customer.id)}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#F28C28] hover:bg-[#D97718] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#F28C28] to-[#E07A18] hover:from-[#DF7B19] hover:to-[#CC6A10] active:scale-[0.98] text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-[0_6px_16px_rgba(242,140,40,0.28)] transition-all cursor-pointer whitespace-nowrap"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       Mark as Paid
                     </button>
                   ) : (
-                    <span className="text-xs text-[#665E55] tabular-nums">
-                      Last paid {formatShortDate(customer.lastPaidDate)}
+                    <span className="text-xs font-medium text-[#1F5E3B] tabular-nums">
+                      Paid on {formatShortDate(customer.lastPaidDate)}
                     </span>
                   )}
                 </div>
 
-                {/* Collapsible Payment History */}
-                {isExpanded && (
-                  <div className="mt-3 pt-3 border-t border-[#EFE4D6] space-y-2">
-                    <div className="text-xs font-semibold text-[#665E55]">Recent Payments</div>
-                    <ul className="divide-y divide-[#F3EAE0]">
-                      {customer.paymentHistory.map((record) => (
-                        <li
-                          key={record.id}
-                          className="py-2 flex items-center justify-between gap-3 text-xs sm:text-sm"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-medium text-[#2B2B2B] truncate">
-                              {record.note}
-                            </div>
-                            <div className="text-xs text-[#665E55] tabular-nums">
-                              {formatShortDate(record.date)} · {record.method}
-                            </div>
-                          </div>
-                          <span className="font-semibold text-[#1F5E3B] tabular-nums whitespace-nowrap">
-                            {formatINR(record.amount)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                {/* Animated Payment History Drawer */}
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                      className="mt-3 pt-3 border-t border-[#EFE4D6] space-y-2"
+                    >
+                      <div className="text-xs font-semibold text-[#665E55]">Recent Payments</div>
+                      <ul className="divide-y divide-[#F3EAE0]">
+                        {customer.paymentHistory.map((record) => {
+                          const MethodIcon = getMethodIcon(record.method);
+                          return (
+                            <li
+                              key={record.id}
+                              className="py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-8 h-8 rounded-lg bg-[#FFF8EE] border border-[#EAE0D2] flex items-center justify-center text-[#1F5E3B] shrink-0">
+                                  <MethodIcon className="w-3.5 h-3.5" />
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-medium text-[#2B2B2B] truncate">
+                                    {record.note}
+                                  </div>
+                                  <div className="text-xs text-[#665E55] tabular-nums">
+                                    {formatShortDate(record.date)} · {record.method}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="font-bold text-[#1F5E3B] tabular-nums whitespace-nowrap">
+                                {formatINR(record.amount)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </article>
             );
           })}

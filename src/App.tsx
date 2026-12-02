@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -492,20 +493,22 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FFF8EE] text-[#2B2B2B] flex">
-      {/* Desktop Side Navigation */}
-      <aside className="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white border-r border-[#EAE0D2] z-30">
+    <div className="min-h-screen text-[#2B2B2B] flex">
+      {/* Desktop Glass Side Navigation */}
+      <aside className="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 glass-panel border-r border-[#EAE0D2] z-30 shadow-[2px_0_24px_rgba(43,43,43,0.03)]">
         <div className="px-5 py-6 border-b border-[#EFE4D6]">
           <button
             type="button"
             onClick={() => navigate('dashboard')}
-            className="flex items-center gap-3 text-left w-full cursor-pointer"
+            className="flex items-center gap-3 text-left w-full group cursor-pointer"
           >
-            <img
-              src="/images/logo.svg"
-              alt="Satz Tiffin Co."
-              className="w-11 h-11 rounded-xl border border-[#EAE0D2] bg-[#FFF8EE] shrink-0"
-            />
+            <div className="p-1 rounded-2xl bg-[#FFF8EE] border border-[#EAE0D2] shadow-xs group-hover:border-[#F28C28]/60 transition-colors shrink-0">
+              <img
+                src="/images/logo.svg"
+                alt="Satz Tiffin Co."
+                className="w-10 h-10 rounded-xl"
+              />
+            </div>
             <div className="min-w-0">
               <div className="font-heading text-base font-bold text-[#1F5E3B] leading-tight truncate">
                 Satz Tiffin Co.
@@ -527,23 +530,28 @@ export default function App() {
                 type="button"
                 onClick={() => navigate(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full min-h-[46px] px-3.5 rounded-xl flex items-center justify-between gap-2 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#1F5E3B] text-white shadow-xs'
-                    : 'text-[#2B2B2B] hover:bg-[#FFF8EE]'
+                className={`relative w-full min-h-[46px] px-3.5 rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  active ? 'text-white' : 'text-[#2B2B2B] hover:bg-[#FFF8EE]/90'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-[#1F5E3B] to-[#28784C] shadow-[0_6px_16px_rgba(31,94,59,0.22)]"
+                  />
+                )}
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#F28C28]' : 'text-[#665E55]'
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      active ? 'text-[#F9B462]' : 'text-[#665E55]'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.count !== undefined && (
                   <span
-                    className={`text-xs font-semibold tabular-nums ${
+                    className={`text-xs font-bold tabular-nums ${
                       active
                         ? 'text-white/90'
                         : item.isAlert
@@ -560,11 +568,11 @@ export default function App() {
         </nav>
 
         {/* Desktop Sidebar Footer with Reset Demo Data */}
-        <div className="p-4 border-t border-[#EFE4D6] space-y-2.5">
+        <div className="p-4 border-t border-[#EFE4D6] space-y-2.5 bg-gradient-to-t from-[#FFF8EE]/60 to-transparent">
           <button
             type="button"
             onClick={handleResetDemoData}
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#EAE0D2] bg-[#FFF8EE] hover:bg-[#FEF3E6] text-xs font-semibold text-[#2B2B2B] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#EAE0D2] bg-white hover:bg-[#FEF3E6] hover:border-[#F28C28]/50 text-xs font-semibold text-[#2B2B2B] inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#F28C28]" />
             Reset Demo Data
@@ -578,40 +586,50 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 md:pl-64 min-w-0 flex flex-col min-h-screen">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-28 md:pb-12">
-          {route === 'dashboard' && (
-            <DashboardScreen
-              data={data}
-              onNavigate={navigate}
-              onToggleDeliveryStop={handleToggleDeliveryStop}
-              onCycleEventStatus={handleCycleEventStatus}
-              onOpenAddOrder={() => setIsAddOrderOpen(true)}
-            />
-          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={route}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {route === 'dashboard' && (
+                <DashboardScreen
+                  data={data}
+                  onNavigate={navigate}
+                  onToggleDeliveryStop={handleToggleDeliveryStop}
+                  onCycleEventStatus={handleCycleEventStatus}
+                  onOpenAddOrder={() => setIsAddOrderOpen(true)}
+                />
+              )}
 
-          {route === 'orders' && (
-            <OrdersScreen
-              orders={data.orders}
-              onOpenAddOrder={() => setIsAddOrderOpen(true)}
-              onCycleOrderStatus={handleCycleOrderStatus}
-              onToggleSubscription={handleToggleSubscription}
-            />
-          )}
+              {route === 'orders' && (
+                <OrdersScreen
+                  orders={data.orders}
+                  onOpenAddOrder={() => setIsAddOrderOpen(true)}
+                  onCycleOrderStatus={handleCycleOrderStatus}
+                  onToggleSubscription={handleToggleSubscription}
+                />
+              )}
 
-          {route === 'customers' && (
-            <CustomersScreen
-              customers={data.customers}
-              onMarkAsPaid={handleMarkAsPaid}
-            />
-          )}
+              {route === 'customers' && (
+                <CustomersScreen
+                  customers={data.customers}
+                  onMarkAsPaid={handleMarkAsPaid}
+                />
+              )}
 
-          {route === 'inventory' && (
-            <InventoryScreen
-              items={data.inventory}
-              onAdjustQuantity={handleAdjustInventory}
-              onToggleReordered={handleToggleReordered}
-              onRestockItem={handleRestockItem}
-            />
-          )}
+              {route === 'inventory' && (
+                <InventoryScreen
+                  items={data.inventory}
+                  onAdjustQuantity={handleAdjustInventory}
+                  onToggleReordered={handleToggleReordered}
+                  onRestockItem={handleRestockItem}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
 
           {/* Compact Footer (especially handy on mobile for Reset Demo Data) */}
           <footer className="mt-10 pt-5 border-t border-[#EAE0D2] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#665E55]">
@@ -628,9 +646,9 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar (4 screens, large 44px+ touch targets) */}
+      {/* Mobile Glass Bottom Navigation Bar (4 screens, large 44px+ touch targets) */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EAE0D2] shadow-[0_-2px_12px_rgba(43,43,43,0.06)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-[#EAE0D2] shadow-[0_-4px_20px_rgba(43,43,43,0.08)]"
         aria-label="Mobile navigation"
       >
         <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
@@ -643,12 +661,21 @@ export default function App() {
                 type="button"
                 onClick={() => navigate(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
                   active ? 'text-[#1F5E3B]' : 'text-[#665E55]'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-indicator"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#F28C28]"
+                  />
+                )}
                 <Icon
-                  className={`w-5 h-5 ${active ? 'text-[#F28C28]' : 'text-[#665E55]'}`}
+                  className={`w-5 h-5 transition-transform ${
+                    active ? 'text-[#F28C28] scale-105' : 'text-[#665E55]'
+                  }`}
                   strokeWidth={active ? 2.4 : 2}
                 />
                 <span

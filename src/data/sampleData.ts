@@ -16,7 +16,7 @@ export const PRODUCT_CATALOG: ProductCatalogItem[] = [
     category: 'tiffin',
     unitPrice: 190,
     unitLabel: 'tiffin',
-    image: '/images/tiffin-thali.jpg',
+    image: '/images/executive-thali.jpg',
     description: 'Paneer special, dal, 4 ghee rotis, pulao, raita & sweet',
   },
   {
